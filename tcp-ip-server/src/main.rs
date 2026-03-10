@@ -20,14 +20,11 @@ fn main() {
 
     for stream in listener.incoming() {
         match stream {
-            Ok(stream) => {
+            Ok(mut stream) => {
                 let peer_addr = stream.peer_addr().expect("Failed to get client IP address");
-                println!(
-                    ">> Connection from client IP address: {}",
-                    peer_addr
-                );
+                println!(">> Connection from client IP address: {}", peer_addr);
 
-                let mut reader = BufReader::new(&stream);
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
                 let mut line = String::new();
 
                 loop {
@@ -41,6 +38,11 @@ fn main() {
                         Ok(_) => {
                             let msg = line.trim_end();
                             println!("Received message: {}", msg);
+                            let reply = "Message received\n";
+                            if let Err(e) = stream.write_all(reply.as_bytes()) {
+                                eprintln!("Failed to send reply to client: {}", e);
+                                break;
+                            }
                         }
                         Err(e) => {
                             eprintln!("Error reading data: {}", e);
